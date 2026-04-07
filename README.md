@@ -1,133 +1,36 @@
-# Problem 023 - deque (John Class)
+# Deque Implementation
 
-**ACMOJ Problem ID**: 2642
+## 分裂和合并策略
 
-## Table of Contents
+本实现采用了分块链表（Unrolled Linked List）的数据结构，每个块（Node）内部使用循环数组来存储元素。块的最大容量设定为 `M = 500`。
 
-- [Problem 023 - deque (John Class)](#problem-023-deque-john-class)
-  - [Table of Contents](#table-of-contents)
-  - [Introduction](#introduction)
-    - [Background](#background)
-  - [Assignment Description](#assignment-description)
-    - [Grade Composition](#grade-composition)
-  - [Assignment Requirements](#assignment-requirements)
-    - [Input Format](#input-format)
-    - [Output Format](#output-format)
-    - [Samples](#samples)
-    - [Data Constraints](#data-constraints)
-  - [Per-Testcase Resource Limits](#per-testcase-resource-limits)
-  - [Test Data](#test-data)
-  - [Submission Requirements](#submission-requirements)
-    - [OJ Git Repository Compilation Process](#oj-git-repository-compilation-process)
-    - [Git Configuration Requirements](#git-configuration-requirements)
-    - [Submission Guidelines](#submission-guidelines)
-    - [Evaluation Notes](#evaluation-notes)
-    - [Academic Integrity](#academic-integrity)
+### 分裂策略 (Split)
+当向一个块中插入元素（包括 `push_back`, `push_front`, `insert`）导致该块的元素数量超过最大容量 `M` 时，会触发分裂操作。
+分裂时，将原块中后半部分（即 `size / 2` 到 `size - 1` 的元素）移动到一个新创建的块中，并将新块插入到原块的后面。这样，原块和新块的元素数量都约为 `M / 2`，保证了块的大小不会过大。
 
-## Introduction
+### 合并策略 (Merge)
+当从一个块中删除元素（`erase`）导致该块的元素数量小于 `M / 2` 时，会尝试与相邻的块进行合并。
+1. 首先检查后一个相邻块，如果当前块与后一个块的元素数量之和小于等于 `M`，则将后一个块的所有元素追加到当前块的末尾，并删除后一个块。
+2. 如果后一个块无法合并，则检查前一个相邻块，如果前一个块与当前块的元素数量之和小于等于 `M`，则将当前块的所有元素追加到前一个块的末尾，并删除当前块。
+3. 如果当前块变为空且是双端队列中唯一的块，则直接将其删除。
 
-### Background
+## 时间复杂度分析
 
-Implement STL-like deque. Git project.
+- **头尾插入和删除 (`push_back`, `push_front`, `pop_back`, `pop_front`)**:
+  由于每个块内部采用了循环数组，在块的头部或尾部插入/删除元素的时间复杂度为 $O(1)$。
+  当块满时触发分裂，或块空时触发合并/删除，这些操作的时间复杂度为 $O(M)$。但由于每次分裂后，块的大小变为 $M/2$，至少需要再进行 $M/2$ 次插入才会再次分裂；同理，合并操作也需要经过多次删除才会触发。因此，分裂和合并的均摊复杂度为 $O(M / M) = O(1)$。
+  综上，头尾插入和删除的均摊时间复杂度为 $O(1)$。
 
-## Assignment Description
+- **随机访问 (`operator[]`, `at`)**:
+  随机访问需要从头节点开始遍历块链表，直到找到目标元素所在的块。由于每个块的大小在 $M/2$ 到 $M$ 之间（除了可能的首尾块），块的总数约为 $N/M$。因此，遍历块链表的时间复杂度为 $O(N/M)$。
+  在块内部，通过循环数组可以在 $O(1)$ 时间内访问元素。
+  取 $M = \Theta(\sqrt{N})$，则随机访问的最坏时间复杂度为 $O(\sqrt{N})$。
 
-### Grade Composition
+- **随机插入和删除 (`insert`, `erase`)**:
+  随机插入和删除首先需要花费 $O(N/M)$ 的时间找到目标位置所在的块。
+  在块内部插入或删除元素时，需要移动该块内的部分元素，时间复杂度为 $O(M)$。
+  插入可能触发分裂，删除可能触发合并，这些操作的时间复杂度也是 $O(M)$。
+  因此，总的时间复杂度为 $O(N/M + M)$。
+  取 $M = \Theta(\sqrt{N})$，则随机插入和删除的最坏时间复杂度为 $O(\sqrt{N})$。
 
-| Grading Component | Percentage |
-| :--: | :--: |
-| Pass **2642. deque (John Class)** | 80% |
-| Code Review | 20% |
-
-Here are several points that need clarification:
-
-- In the Code Review, we will **strictly examine your code style and repository organization structure, etc.**
-
-- This assignment provides some sample data for testing, stored in the `/workspace/data/023/data_test/` directory. Note that these are not the test cases on the Online Judge. Passing all local test cases does not guarantee that you will pass the OJ tests.
-
-- Besides the provided sample data, we also encourage you to design your own test data based on your program logic to assist debugging.
-
-## Assignment Requirements
-
-### Problem Description
-
-见 github 仓库：https://github.com/SJTUJohnClass/deque
-
-### Input Format
-
-See the problem description above.
-
-### Output Format
-
-See the problem description above.
-
-### Samples
-
-No sample data provided for this problem.
-
-### Data Constraints
-
-See the problem description for constraints.
-
-## Per-Testcase Resource Limits
-
-- **Time Limit (per test case)**: 65000 ms
-- **Memory Limit (per test case)**: 1536 MiB
-- **Disk Usage**: No disk usage is permitted.
-
-## Test Data
-
-The test data for this problem is located at `/workspace/data/023/data_test/`.
-
-## Submission Requirements
-
-### OJ Git Repository Compilation Process
-
-For Git compilation, we will first clone the repository using a command similar to:
-```bash
-git clone <repo_url> . --depth 1 --recurse-submodules --shallow-submodules --no-local
-```
-
-Then we check if there is a `CMakeLists.txt` file. If it exists, we run (if not, a warning message will be displayed):
-```bash
-cmake .
-```
-
-Finally, we check if there is any of `GNUmakefile`/`makefile`/`Makefile` (if cmake was run previously, this will be the generated Makefile). If it exists, we run (if not, a warning message will be displayed):
-```bash
-make
-```
-
-After this process is complete, we will use the `code` file in the project root directory as the compilation result.
-
-A `CMakeLists.txt` file is provided in the project. You can use or modify it as needed. The local environment has gcc-13 and g++-13 available.
-
-### Git Configuration Requirements
-
-**IMPORTANT**: You must create a `.gitignore` file in your project root directory to avoid OJ evaluation conflicts.
-
-The `.gitignore` file should include at least the following entries:
-
-```gitignore
-CMakeFiles/
-CMakeCache.txt
-```
-
-### Submission Guidelines
-
-- The submitted code must be able to compile successfully through the above compilation process
-- The compiled executable file name must be `code`
-- The program needs to be able to read data from standard input and write results to standard output
-- Please ensure the code runs correctly within the given time and space limits
-- **You must use C++ or C language** to implement this assignment
-
-### Evaluation Notes
-
-- The evaluation system will test your program using the provided test data
-- The program output must exactly match the expected output (including format)
-- Exceeding time or memory limits will be judged as the corresponding error type
-- Please pay attention to the overall time performance of your code and the time complexity of each part of your algorithm.
-
-### Academic Integrity
-
-If any violations are found during evaluation or code review (including but not limited to using unconventional methods to pass test cases), your final score may be significantly reduced or become **0 points**.
+综上所述，本实现满足了头尾插入和删除均摊 $O(1)$，随机插入、删除和查询最坏 $O(\sqrt{N})$ 的时间复杂度要求。
